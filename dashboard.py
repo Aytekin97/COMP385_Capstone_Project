@@ -5,7 +5,7 @@ import httpx
 import pandas as pd
 import streamlit as st
 
-from churn_analytics.config import SAMPLE_DATA_PATH
+from churn_analytics.config import DEMO_DATA_PATH
 
 st.set_page_config(page_title="Churn Analytics", page_icon="📊", layout="wide")
 st.title("Predictive Customer Churn Analytics")
@@ -52,9 +52,9 @@ except (httpx.HTTPError, KeyError):
 
 st.sidebar.header("Upload")
 uploaded = st.sidebar.file_uploader("Transaction CSV", type=["csv"])
-use_sample = st.sidebar.button("Use bundled sample data", disabled=not SAMPLE_DATA_PATH.exists())
-sample_label = uploaded.name if uploaded else "sample_transactions.csv"
-contents = uploaded.getvalue() if uploaded else SAMPLE_DATA_PATH.read_bytes() if use_sample else None
+use_sample = st.sidebar.button("Use bundled UCI dataset", disabled=not DEMO_DATA_PATH.exists())
+sample_label = uploaded.name if uploaded else DEMO_DATA_PATH.name
+contents = uploaded.getvalue() if uploaded else DEMO_DATA_PATH.read_bytes() if use_sample else None
 
 if contents:
     try:
@@ -113,7 +113,7 @@ else:
         "Required columns: `CustomerID`, `InvoiceDate`, `Quantity`, and `UnitPrice`. "
         "Optional columns include `InvoiceNo`, `StockCode`, `Description`, and `Country`."
     )
-    if SAMPLE_DATA_PATH.exists():
-        preview = pd.read_csv(SAMPLE_DATA_PATH, nrows=8)
+    if DEMO_DATA_PATH.exists():
+        preview = pd.read_csv(DEMO_DATA_PATH, nrows=8)
         st.dataframe(preview, hide_index=True, use_container_width=True)
 

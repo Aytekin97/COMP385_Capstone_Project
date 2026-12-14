@@ -21,8 +21,8 @@ async def _read_csv(upload: UploadFile) -> pd.DataFrame:
     if not upload.filename or not upload.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="Upload must be a CSV file.")
     contents = await upload.read()
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="CSV uploads are limited to 20 MB.")
+    if len(contents) > 100 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="CSV uploads are limited to 100 MB.")
     try:
         return pd.read_csv(io.BytesIO(contents))
     except (pd.errors.ParserError, UnicodeDecodeError, ValueError) as exc:

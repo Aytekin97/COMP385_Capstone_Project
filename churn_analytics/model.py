@@ -24,7 +24,6 @@ from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
 from churn_analytics.config import (
-    ARTIFACTS_DIR,
     FEATURE_COLUMNS,
     HIGH_RISK_THRESHOLD,
     MEDIUM_RISK_THRESHOLD,
@@ -119,8 +118,9 @@ def train_champion(data: pd.DataFrame, output_path: Path = MODEL_PATH) -> dict[s
         "candidates": results,
         "artifact": str(output_path),
     }
-    METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    METRICS_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    if output_path.resolve() == MODEL_PATH.resolve():
+        METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        METRICS_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 
 
@@ -168,7 +168,9 @@ class ChurnModel:
             )
             values = np.asarray(explainer(scaler.transform(matrix)).values)
         else:
-            values = np.asarray(shap.TreeExplainer(self.model)(matrix).values)
+            values = np.asarray(
+                shap.TreeExplainer(self.model)(matrix, approximate=True).values
+            )
         if values.ndim == 3:
             values = values[:, :, 1]
         return values

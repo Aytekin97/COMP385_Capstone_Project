@@ -9,6 +9,14 @@ from churn_analytics.config import SAMPLE_DATA_PATH
 
 REQUIRED_COLUMNS = {"CustomerID", "InvoiceDate", "Quantity", "UnitPrice"}
 RECOMMENDED_COLUMNS = {"InvoiceNo", "StockCode", "Description", "Country"}
+COLUMN_ALIASES = {
+    "Invoice": "InvoiceNo",
+    "Price": "UnitPrice",
+    "Customer ID": "CustomerID",
+    "CustomerID": "CustomerID",
+    "InvoiceNo": "InvoiceNo",
+    "UnitPrice": "UnitPrice",
+}
 
 
 class DataValidationError(ValueError):
@@ -16,14 +24,15 @@ class DataValidationError(ValueError):
 
 
 def validate_transactions(data: pd.DataFrame) -> pd.DataFrame:
-    missing = sorted(REQUIRED_COLUMNS - set(data.columns))
+    clean = normalize_transaction_columns(data)
+    missing = sorted(REQUIRED_COLUMNS - set(clean.columns))
     if missing:
         raise DataValidationError(f"Missing required columns: {', '.join(missing)}")
-    if data.empty:
+    if clean.empty:
         raise DataValidationError("The transaction file contains no rows.")
 
-    clean = data.copy()
     clean["CustomerID"] = clean["CustomerID"].astype("string").str.strip()
+    clean["CustomerID"] = clean["CustomerID"].str.replace(r"\.0+$", "", regex=True)
     invalid_customers = clean["CustomerID"].isna() | clean["CustomerID"].eq("")
     clean = clean.loc[~invalid_customers].copy()
     if clean.empty:
@@ -36,6 +45,8 @@ def validate_transactions(data: pd.DataFrame) -> pd.DataFrame:
         clean[["InvoiceDate", "Quantity", "UnitPrice"]].isna().any(axis=1)
         | ~np.isfinite(clean["Quantity"])
         | ~np.isfinite(clean["UnitPrice"])
+        | clean["Quantity"].eq(0)
+        | clean["UnitPrice"].le(0)
     )
     clean = clean.loc[~invalid].copy()
     if clean.empty:
@@ -53,6 +64,19 @@ def validate_transactions(data: pd.DataFrame) -> pd.DataFrame:
         clean["StockCode"] = clean["StockCode"].astype("string").fillna("UNKNOWN")
     clean["LineValue"] = clean["Quantity"] * clean["UnitPrice"]
     return clean.sort_values(["CustomerID", "InvoiceDate"]).reset_index(drop=True)
+
+
+def normalize_transaction_columns(data: pd.DataFrame) -> pd.DataFrame:
+    rename = {source: target for source, target in COLUMN_ALIASES.items() if source in data}
+    target_sources: dict[str, list[str]] = {}
+    for source, target in rename.items():
+        target_sources.setdefault(target, []).append(source)
+    conflicts = [target for target, sources in target_sources.items() if len(sources) > 1]
+    if conflicts:
+        raise DataValidationError(
+            f"Conflicting transaction columns found for: {', '.join(sorted(conflicts))}"
+        )
+    return data.rename(columns=rename).copy()
 
 
 def generate_sample_transactions(path: Path = SAMPLE_DATA_PATH, seed: int = 42) -> Path:

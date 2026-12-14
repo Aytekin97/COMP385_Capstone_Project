@@ -8,4 +8,5 @@ artifacts/*.joblib
 artifacts/*.json
 data/uploads/
 streamlit-data/
+data/UCI_online_retail_II.xlsx
 
