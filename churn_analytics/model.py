@@ -13,6 +13,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     balanced_accuracy_score,
+    confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
@@ -43,13 +44,22 @@ class ModelArtifact:
     decision_threshold: float
 
 
-def _metrics(y_true: pd.Series, probabilities: np.ndarray, predictions: np.ndarray) -> dict[str, float]:
+def _metrics(
+    y_true: pd.Series, probabilities: np.ndarray, predictions: np.ndarray
+) -> dict[str, float | dict[str, int]]:
+    tn, fp, fn, tp = confusion_matrix(y_true, predictions, labels=[0, 1]).ravel()
     return {
         "roc_auc": float(roc_auc_score(y_true, probabilities)),
         "recall": float(recall_score(y_true, predictions)),
         "precision": float(precision_score(y_true, predictions, zero_division=0)),
         "f1": float(f1_score(y_true, predictions)),
         "balanced_accuracy": float(balanced_accuracy_score(y_true, predictions)),
+        "confusion_matrix": {
+            "tn": int(tn),
+            "fp": int(fp),
+            "fn": int(fn),
+            "tp": int(tp),
+        },
     }
 
 
